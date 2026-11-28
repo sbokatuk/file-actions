@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add launcher settings and explicit unified/individual chooser modes using component enablement, avoiding unreliable caller detection.
+
 - Add a unified FileActions handler and action menu for third-party Open with choosers; preserve direct actions in the system resolver.
 
 - Run CI for pull requests, separate release publishing, group Dependabot updates and guard automatic minor/patch merges.

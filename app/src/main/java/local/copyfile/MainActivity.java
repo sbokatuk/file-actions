@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         boolean fromOpenWith = "com.openwith.app".equals(caller) ||
             (referrer != null && "com.openwith.app".equals(referrer.getHost()));
         if (state != null && state.getBoolean("pickingDestination")) { pickingDestination = true; return; }
-        if (fromOpenWith || action.endsWith(".Menu") ||
+        if (SettingsActivity.isUnified(this) || fromOpenWith || action.endsWith(".Menu") ||
             !(action.endsWith(".Copy") || action.endsWith(".Save") || action.endsWith(".Share") || action.endsWith(".SaveAs"))) {
             showActions();
         } else {
