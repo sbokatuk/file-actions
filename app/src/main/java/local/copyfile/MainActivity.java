@@ -15,16 +15,20 @@ public class MainActivity extends Activity {
     private String name, type;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        TextView status = new TextView(this); status.setText("Processing file…"); status.setPadding(32,64,32,32); setContentView(status);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL); panel.setGravity(android.view.Gravity.CENTER); panel.setPadding(32,32,32,32);
+        ProgressBar progress = new ProgressBar(this); panel.addView(progress);
+        TextView status = new TextView(this); status.setText("Processing file…"); status.setTextSize(16); status.setPadding(0,24,0,0); panel.addView(status); setContentView(panel);
+        panel.setOnApplyWindowInsetsListener((view, insets) -> { view.setPadding(32,32+insets.getSystemWindowInsetTop(),32,32+insets.getSystemWindowInsetBottom()); return insets; });
         Intent i = getIntent();
-        source = Intent.ACTION_SEND.equals(i.getAction()) ? i.getParcelableExtra(Intent.EXTRA_STREAM) : i.getData();
+        source = Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : i.getData();
         if(source == null || !"content".equals(source.getScheme())) { done("No readable file received"); return; }
         name = "file";
         try(Cursor c = getContentResolver().query(source,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
             if(c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
         } catch(Exception ignored) {}
         name = name.replaceAll("[\\\\/\\p{Cntrl}]","_"); if(name.isEmpty() || name.equals(".") || name.equals("..")) name="file";
-        type = getContentResolver().getType(source); if(type==null) type=i.getType(); if(type==null) type="application/octet-stream";
+        try { type = getContentResolver().getType(source); } catch (Exception ignored) { type = null; } if(type==null) type=i.getType(); if(type==null) type="application/octet-stream"; if(name.equals("file") && type.equals("application/pdf")) name="file.pdf";
         String action = i.getComponent().getClassName();
         if(action.endsWith("SaveAs")) { if(state==null){Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name); startActivityForResult(create,1);} return; }
         new Thread(() -> { try {
