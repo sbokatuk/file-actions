@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a unified FileActions handler and action menu for third-party Open with choosers; preserve direct actions in the system resolver.
+
 - Run CI for pull requests, separate release publishing, group Dependabot updates and guard automatic minor/patch merges.
 
 - Redesign all four action icons with light rounded tiles and consistent blue-gray outlines inspired by HyperOS.

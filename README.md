@@ -37,6 +37,8 @@ Download the APK from Releases (once a successful build is published). Check its
 2. Choose a FileActions action in **Open with** or **Share**.
 3. For copying, paste into an app that accepts file URI clipboard items. For saving, check Downloads or your chosen folder.
 
+For third-party choosers that group actions by package, select **FileActions** to open the internal action menu. Open with (`com.openwith.app`) is also recognized when Android supplies the caller/referrer. Some choosers omit this information and may select an individual action instead.
+
 ## Compatibility
 
 Minimum Android 10 (API 29), target API 35. Android 17 / Xiaomi MIX Flip 2 / HyperOS 4 is the intended test device; actual device testing is pending. The system controls chooser ordering and Once/Always buttons. Single content-URI files only.
