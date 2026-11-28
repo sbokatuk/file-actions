@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replace the unified action dialog with a translucent HyperOS-inspired bottom sheet, four one-tap actions, rounded corners, dimming and optional Android window blur.
+
 - Add launcher settings and explicit unified/individual chooser modes using component enablement, avoiding unreliable caller detection.
 
 - Add a unified FileActions handler and action menu for third-party Open with choosers; preserve direct actions in the system resolver.

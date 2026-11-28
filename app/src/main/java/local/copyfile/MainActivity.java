@@ -15,11 +15,9 @@ public class MainActivity extends Activity {
     private String name, type;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL); panel.setGravity(android.view.Gravity.CENTER); panel.setPadding(32,32,32,32);
-        ProgressBar progress = new ProgressBar(this); panel.addView(progress);
-        TextView status = new TextView(this); status.setText("Processing file…"); status.setTextSize(16); status.setPadding(0,24,0,0); panel.addView(status); setContentView(panel);
-        panel.setOnApplyWindowInsetsListener((view, insets) -> { view.setPadding(32,32+insets.getSystemWindowInsetTop(),32,32+insets.getSystemWindowInsetBottom()); return insets; });
+        // The activity is translucent; only the chooser or a small progress indicator is drawn.
+        getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        setContentView(new android.widget.FrameLayout(this));
         Intent i = getIntent();
         source = Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : i.getData();
         if(source == null || !"content".equals(source.getScheme())) { done("No readable file received"); return; }
@@ -49,31 +47,100 @@ public class MainActivity extends Activity {
     }
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private void showActions() {
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(12), dp(4), dp(12), dp(8));
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("FileActions").setMessage(name).setView(list)
-            .setNegativeButton("Cancel", (d,w) -> finish()).create();
-        String[] labels = {"Copy file", "Save to Downloads", "Save as", "Share file"};
+        final boolean dark = (getResources().getConfiguration().uiMode &
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        final int fg = dark ? 0xfff5f5f7 : 0xff202124;
+        final int muted = dark ? 0xffb8b8c0 : 0xff666970;
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16),dp(12),dp(16),dp(16));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setCornerRadius(dp(28));
+        background.setColor(dark ? 0xeb252529 : 0xf5ffffff);
+        panel.setBackground(background);
+        panel.setClipToOutline(true);
+        android.view.View handle = new android.view.View(this);
+        android.graphics.drawable.GradientDrawable handleBg = new android.graphics.drawable.GradientDrawable();
+        handleBg.setColor(dark ? 0xff67676c : 0xffd2d3d8);
+        handleBg.setCornerRadius(dp(2));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(32),dp(4));
+        hp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        panel.addView(handle,hp);
+        TextView title = new TextView(this);
+        title.setText("FileActions"); title.setTextSize(20); title.setTextColor(fg);
+        title.setGravity(android.view.Gravity.CENTER);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        title.setPadding(0,dp(17),0,dp(4)); panel.addView(title);
+        TextView subtitle = new TextView(this);
+        subtitle.setText(name); subtitle.setTextSize(13); subtitle.setTextColor(muted);
+        subtitle.setGravity(android.view.Gravity.CENTER);
+        subtitle.setMaxLines(2); subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        subtitle.setPadding(dp(8),0,dp(8),dp(20)); panel.addView(subtitle);
+        String[] labels = {"Copy file", "Save to\\nDownloads", "Save as", "Share file"};
         String[] actions = {".Copy", ".Save", ".SaveAs", ".Share"};
         int[] icons = {R.drawable.ic_copy, R.drawable.ic_download, R.drawable.ic_folder, R.drawable.ic_share};
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.HORIZONTAL);
+        grid.setGravity(android.view.Gravity.CENTER);
         for (int index=0; index<labels.length; index++) {
             final String selected = actions[index];
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(12),dp(8),dp(12),dp(8));
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(dp(2),dp(6),dp(2),dp(8));
             android.util.TypedValue ripple = new android.util.TypedValue();
             if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground,ripple,true))
-                row.setBackgroundResource(ripple.resourceId);
+                tile.setBackgroundResource(ripple.resourceId);
             ImageView icon = new ImageView(this); icon.setImageResource(icons[index]);
-            row.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
-            TextView label = new TextView(this); label.setText(labels[index]); label.setTextSize(16);
-            label.setPadding(dp(16),0,0,0); row.addView(label);
-            row.setOnClickListener(v -> {dialog.dismiss(); perform(selected);});
-            list.addView(row,new LinearLayout.LayoutParams(-1,-2));
+            icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            tile.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));
+            TextView label = new TextView(this); label.setText(labels[index]);
+            label.setTextSize(12); label.setTextColor(fg);
+            label.setGravity(android.view.Gravity.CENTER); label.setMinLines(2);
+            label.setPadding(0,dp(5),0,0);
+            tile.addView(label,new LinearLayout.LayoutParams(-1,-2));
+            tile.setContentDescription(labels[index].replace('\\n',' '));
+            tile.setFocusable(true);
+            tile.setOnClickListener(v -> {dialog.dismiss(); perform(selected);});
+            grid.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
         }
+        panel.addView(grid,new LinearLayout.LayoutParams(-1,-2));
+        TextView cancel = new TextView(this);
+        cancel.setText("Cancel"); cancel.setTextSize(16); cancel.setTextColor(fg);
+        cancel.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable cancelBg = new android.graphics.drawable.GradientDrawable();
+        cancelBg.setColor(dark ? 0xff38383e : 0xffeff0f3); cancelBg.setCornerRadius(dp(16));
+        cancel.setBackground(cancelBg);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1,dp(48));
+        cp.topMargin=dp(10); panel.addView(cancel,cp);
+        cancel.setFocusable(true); cancel.setOnClickListener(v -> {dialog.dismiss(); finish();});
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(false); scroll.setVerticalScrollBarEnabled(false); scroll.addView(panel);
+        dialog.setContentView(scroll);
+        dialog.setCanceledOnTouchOutside(true);
         dialog.setOnCancelListener(d -> finish());
         dialog.show();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0.24f);
+            android.view.WindowManager.LayoutParams p = window.getAttributes();
+            p.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+            int available = getResources().getDisplayMetrics().widthPixels;
+            p.width = Math.min(available - dp(24),dp(540));
+            p.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+            p.y = dp(16);
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                p.flags |= android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                p.setBlurBehindRadius(dp(12));
+            }
+            window.setAttributes(p);
+        }
     }
     private void perform(String action) {
         if(action.endsWith("SaveAs")) { if(!pickingDestination){Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name); pickingDestination = true; startActivityForResult(create,1);} return; }

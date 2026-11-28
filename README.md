@@ -43,6 +43,8 @@ For third-party choosers that group actions by package, select **FileActions** t
 
 Launch FileActions from the home screen and select **Unified menu** for third-party Open with apps that group handlers by package. Tap Apply, then reopen the chooser and clear its saved rule if necessary. Select **Individual actions** to restore four separate entries. This mode is global, not per caller.
 
+The unified menu uses a translucent HyperOS-inspired bottom sheet with one-tap actions and optional system background blur (Android 12+; device support varies).
+
 ## Compatibility
 
 Minimum Android 10 (API 29), target API 35. Android 17 / Xiaomi MIX Flip 2 / HyperOS 4 is the intended test device; actual device testing is pending. The system controls chooser ordering and Once/Always buttons. Single content-URI files only.
