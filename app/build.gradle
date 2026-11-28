@@ -1,5 +1,26 @@
-plugins { id 'com.android.application' version '8.7.3' }
-android { namespace 'local.copyfile'; compileSdk 35
- defaultConfig { applicationId 'local.copyfile'; minSdk 29; targetSdk 35; versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger(); versionName '1.1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0') }
+plugins {
+    id 'com.android.application' version '8.7.3'
 }
-dependencies { implementation 'androidx.core:core:1.15.0' }
+
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def buildVersion = "1.1." + buildNumber
+
+android {
+    namespace = 'local.copyfile'
+    compileSdk = 35
+    defaultConfig {
+        applicationId = 'local.copyfile'
+        minSdk = 29
+        targetSdk = 35
+        versionCode = buildNumber
+        versionName = buildVersion
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+}
