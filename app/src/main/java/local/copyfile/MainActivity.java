@@ -1,0 +1,41 @@
+package local.copyfile;
+import android.app.*;
+import android.content.*;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.*;
+import android.provider.*;
+import android.widget.*;
+import androidx.core.content.FileProvider;
+import java.io.*;
+import java.util.UUID;
+
+public class MainActivity extends Activity {
+    private Uri source;
+    private String name, type;
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        TextView status = new TextView(this); status.setText("Processing file…"); status.setPadding(32,64,32,32); setContentView(status);
+        Intent i = getIntent();
+        source = Intent.ACTION_SEND.equals(i.getAction()) ? i.getParcelableExtra(Intent.EXTRA_STREAM) : i.getData();
+        if(source == null || !"content".equals(source.getScheme())) { done("No readable file received"); return; }
+        name = "file";
+        try(Cursor c = getContentResolver().query(source,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
+            if(c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
+        } catch(Exception ignored) {}
+        name = name.replaceAll("[\\\\/\\p{Cntrl}]","_"); if(name.isEmpty() || name.equals(".") || name.equals("..")) name="file";
+        type = getContentResolver().getType(source); if(type==null) type=i.getType(); if(type==null) type="application/octet-stream";
+        String action = i.getComponent().getClassName();
+        if(action.endsWith("SaveAs")) { if(state==null){Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name); startActivityForResult(create,1);} return; }
+        new Thread(() -> { try {
+            if(action.endsWith("Save")) { saveDownload(); runOnUiThread(() -> done("Saved to Downloads")); }
+            else if(action.endsWith("Share")) { Uri u=localCopy(); runOnUiThread(() -> { Intent send=new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM,u).setClipData(ClipData.newUri(getContentResolver(),name,u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); startActivity(Intent.createChooser(send,"Share file")); finish(); }); }
+            else { Uri u=localCopy(); runOnUiThread(() -> { try { ClipData clip = new ClipData(name,new String[]{type},new ClipData.Item(u)); PersistableBundle extra=new PersistableBundle(); extra.putBoolean("android.content.extra.IS_SENSITIVE",true); clip.getDescription().setExtras(extra); ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip); done("File copied"); } catch(Exception e){done("Copy failed: "+e.getMessage());} }); }
+        } catch(Exception e) {runOnUiThread(() -> done("Failed: "+e.getMessage()));} }).start();
+    }
+    private void transfer(OutputStream out) throws IOException { if(out==null) throw new IOException("Cannot open output"); try(OutputStream o=out; InputStream in=getContentResolver().openInputStream(source)){if(in==null) throw new IOException("Cannot open input"); byte[] b=new byte[65536]; int n; while((n=in.read(b))!=-1) o.write(b,0,n); } }
+    private Uri localCopy() throws IOException { File root=new File(getFilesDir(),"clipboard"); File dir=new File(root,UUID.randomUUID().toString()); if(!dir.mkdirs()) throw new IOException("Cannot create directory"); File file=new File(dir,name); try { transfer(new FileOutputStream(file)); } catch(IOException e){file.delete();dir.delete();throw e;} return FileProvider.getUriForFile(this,"local.copyfile.files",file); }
+    private void saveDownload() throws Exception { ContentValues v=new ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME,name); v.put(MediaStore.MediaColumns.MIME_TYPE,type); v.put(MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS); v.put(MediaStore.MediaColumns.IS_PENDING,1); Uri u=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v); if(u==null) throw new IOException("Cannot create download"); try {transfer(getContentResolver().openOutputStream(u)); v.clear();v.put(MediaStore.MediaColumns.IS_PENDING,0);getContentResolver().update(u,v,null,null);} catch(Exception e){getContentResolver().delete(u,null,null);throw e;} }
+    @Override protected void onActivityResult(int r,int result,Intent data){super.onActivityResult(r,result,data);if(r!=1||result!=RESULT_OK||data==null||data.getData()==null){finish();return;} new Thread(() -> {try{transfer(getContentResolver().openOutputStream(data.getData()));runOnUiThread(() -> done("Saved"));}catch(Exception e){runOnUiThread(() -> done("Failed: "+e.getMessage()));}}).start();}
+    private void done(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();finish();}
+}

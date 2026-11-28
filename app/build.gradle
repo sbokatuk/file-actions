@@ -1,0 +1,5 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android { namespace 'local.copyfile'; compileSdk 35
+ defaultConfig { applicationId 'local.copyfile'; minSdk 29; targetSdk 35; versionCode 1; versionName '1.0' }
+}
+dependencies { implementation 'androidx.core:core:1.15.0' }

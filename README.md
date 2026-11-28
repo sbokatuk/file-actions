@@ -1,2 +1,2 @@
 # Copy File
-Android file actions: copy to clipboard, save to Downloads, Save as, and share.
+Independent Android app, not a fork of SaveCopy. Four ACTION_VIEW and ACTION_SEND handlers: Copy file, Save to Downloads, Share file, Save as. Android 10+. No internet permission. Clipboard stores a content URI backed by a private copy, not raw PDF bytes. Receiving apps must support URI clipboard items. Private copies remain until app data is cleared. Device compatibility is untested. Build with Android Studio or Gradle 8.9 / JDK 17 / SDK 35: gradle :app:assembleDebug. GitHub Actions artifact: CopyFile-APK. Debug APK signing keys can differ between builds.
