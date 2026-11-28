@@ -2,11 +2,14 @@ name: Build and publish APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
+    name: Verify APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +41,18 @@ jobs:
           path: |
             FileActions.apk
             FileActions.apk.sha256
+  publish:
+    name: Publish release
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CopyFile-APK
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
