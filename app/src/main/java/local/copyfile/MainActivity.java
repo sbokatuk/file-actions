@@ -27,13 +27,13 @@ public class MainActivity extends Activity {
         try(Cursor c = getContentResolver().query(source,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
             if(c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
         } catch(Exception ignored) {}
-        name = name.replaceAll("[\\\\/\\p{Cntrl}]","_"); if(name.isEmpty() || name.equals(".") || name.equals("..")) name="file";
+        name = FileNames.sanitize(name);
         try { type = getContentResolver().getType(source); } catch (Exception ignored) { type = null; } if(type==null) type=i.getType(); if(type==null) type="application/octet-stream"; if(name.equals("file") && type.equals("application/pdf")) name="file.pdf";
         String action = i.getComponent().getClassName();
         if(action.endsWith("SaveAs")) { if(state==null){Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name); startActivityForResult(create,1);} return; }
         new Thread(() -> { try {
             if(action.endsWith("Save")) { saveDownload(); runOnUiThread(() -> done("Saved to Downloads")); }
-            else if(action.endsWith("Share")) { Uri u=localCopy(); runOnUiThread(() -> { Intent send=new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM,u).setClipData(ClipData.newUri(getContentResolver(),name,u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); startActivity(Intent.createChooser(send,"Share file")); finish(); }); }
+            else if(action.endsWith("Share")) { Uri u=localCopy(); runOnUiThread(() -> { Intent send=new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM,u); send.setClipData(ClipData.newUri(getContentResolver(),name,u)); send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); startActivity(Intent.createChooser(send,"Share file")); finish(); }); }
             else { Uri u=localCopy(); runOnUiThread(() -> { try { ClipData clip = new ClipData(name,new String[]{type},new ClipData.Item(u)); PersistableBundle extra=new PersistableBundle(); extra.putBoolean("android.content.extra.IS_SENSITIVE",true); clip.getDescription().setExtras(extra); ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip); done("File copied"); } catch(Exception e){done("Copy failed: "+e.getMessage());} }); }
         } catch(Exception e) {runOnUiThread(() -> done("Failed: "+e.getMessage()));} }).start();
     }
