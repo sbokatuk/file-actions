@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
         subtitle.setGravity(android.view.Gravity.CENTER);
         subtitle.setMaxLines(2); subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         subtitle.setPadding(dp(8),0,dp(8),dp(20)); panel.addView(subtitle);
-        String[] labels = {"Copy file", "Save to\\nDownloads", "Save as", "Share file"};
+        String[] labels = {"Copy file", "Save to\nDownloads", "Save as", "Share file"};
         String[] actions = {".Copy", ".Save", ".SaveAs", ".Share"};
         int[] icons = {R.drawable.ic_copy, R.drawable.ic_download, R.drawable.ic_folder, R.drawable.ic_share};
         LinearLayout grid = new LinearLayout(this);
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
             label.setGravity(android.view.Gravity.CENTER); label.setMinLines(2);
             label.setPadding(0,dp(5),0,0);
             tile.addView(label,new LinearLayout.LayoutParams(-1,-2));
-            tile.setContentDescription(labels[index].replace('\\n',' '));
+            tile.setContentDescription(labels[index].replace('\n',' '));
             tile.setFocusable(true);
             tile.setOnClickListener(v -> {dialog.dismiss(); perform(selected);});
             grid.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
