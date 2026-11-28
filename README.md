@@ -7,12 +7,12 @@
 
 Copy, save and share files directly from Android's Open with menu.
 
-[![Build](https://github.com/sbokatuk/Copy-file/actions/workflows/build.yml/badge.svg)](https://github.com/sbokatuk/Copy-file/actions)
+[![Build](https://github.com/sbokatuk/file-actions/actions/workflows/build.yml/badge.svg)](https://github.com/sbokatuk/file-actions/actions)
 [![Android](https://img.shields.io/badge/Android-10%2B-34A853)](https://developer.android.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Releases](https://img.shields.io/github/v/release/sbokatuk/Copy-file?include_prereleases)](https://github.com/sbokatuk/Copy-file/releases)
+[![Releases](https://img.shields.io/github/v/release/sbokatuk/file-actions?include_prereleases)](https://github.com/sbokatuk/file-actions/releases)
 
-[Download APK](https://github.com/sbokatuk/Copy-file/releases) · [Report an issue](https://github.com/sbokatuk/Copy-file/issues) · [Privacy](PRIVACY.md)
+[Download APK](https://github.com/sbokatuk/file-actions/releases) · [Report an issue](https://github.com/sbokatuk/file-actions/issues) · [Privacy](PRIVACY.md)
 
 </div>
 

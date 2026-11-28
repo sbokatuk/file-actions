@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redesign all four action icons with light rounded tiles and consistent blue-gray outlines inspired by HyperOS.
+
 - Brand as FileActions; add documentation and project logo.
 - Fix Java compilation: call Intent.setClipData separately because it returns void.
 - Run unit tests before publishing preview APKs.
