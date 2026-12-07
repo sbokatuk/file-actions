@@ -24,6 +24,8 @@ Copy, save and share files directly from Android's Open with menu.
 | Save to Downloads | Saves a copy in the public Downloads folder |
 | Save as | Opens the system destination picker |
 | Share file | Opens the Android share sheet |
+| Save as PNG | Renders PDF pages to lossless PNG images in Downloads |
+| Save as JPEG | Renders PDF pages to JPEG (quality 95) in Downloads |
 
 Separate action icons, light and dark themes, no root, no ads, and no Internet permission.
 
@@ -41,9 +43,13 @@ For third-party choosers that group actions by package, select **FileActions** t
 
 ### Chooser modes
 
-Launch FileActions from the home screen and select **Unified menu** for third-party Open with apps that group handlers by package. Tap Apply, then reopen the chooser and clear its saved rule if necessary. Select **Individual actions** to restore four separate entries. This mode is global, not per caller.
+Launch FileActions from the home screen and select **Unified menu** for third-party Open with apps that group handlers by package. Tap Apply, then reopen the chooser and clear its saved rule if necessary. Select **Individual actions** to restore separate entries (six for PDFs). This mode is global, not per caller.
 
 The unified menu uses a translucent HyperOS-inspired bottom sheet with one-tap actions and optional system background blur (Android 12+; device support varies).
+
+### PDF to images
+
+Each PDF page is rendered offline using Android PdfRenderer at up to 200 DPI, limited to 4096 pixels per side and 12 megapixels per page. Single-page PDFs keep the base filename; multi-page PDFs use `-page-001`, `-page-002`, etc. PNG and JPEG use a white page background. Encrypted or unreadable PDFs may fail. Temporary source copies are deleted after conversion. No root or network needed.
 
 ## Compatibility
 

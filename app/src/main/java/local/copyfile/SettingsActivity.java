@@ -9,13 +9,21 @@ import android.view.Gravity;
 import android.widget.*;
 
 public class SettingsActivity extends Activity {
-    private static final String[] DIRECT = {".Copy", ".Save", ".SaveAs", ".Share"};
+    private static final String[] DIRECT = {".Copy", ".Save", ".SaveAs", ".Share", ".PdfPng", ".PdfJpeg"};
     static boolean isUnified(Context context) {
         return context.getSharedPreferences("settings", MODE_PRIVATE).getBoolean("unified", false);
+    }
+    static void syncMode(Context context, boolean unified) {
+        PackageManager pm=context.getPackageManager();
+        int direct=unified ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        if (unified) pm.setComponentEnabledSetting(new ComponentName(context,context.getPackageName()+".Menu"),PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP);
+        for (String suffix:DIRECT) pm.setComponentEnabledSetting(new ComponentName(context,context.getPackageName()+suffix),direct,PackageManager.DONT_KILL_APP);
+        if (!unified) pm.setComponentEnabledSetting(new ComponentName(context,context.getPackageName()+".Menu"),PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
     }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        syncMode(this, isUnified(this));
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(24),dp(24),dp(24),dp(24));
@@ -28,16 +36,12 @@ public class SettingsActivity extends Activity {
         RadioButton individual=new RadioButton(this);individual.setId(101);individual.setText("Individual actions");modes.addView(individual);
         RadioButton unified=new RadioButton(this);unified.setId(102);unified.setText("Unified menu");modes.addView(unified);
         modes.check(isUnified(this)?102:101);panel.addView(modes);
-        TextView info=new TextView(this);info.setText("Individual actions: separate entries in Android's system chooser.\n\nUnified menu: one FileActions entry with all four actions inside. Recommended for third-party Open with apps.\n\nThis setting applies to every file chooser. Reopen the chooser after changing it; clear its saved rule if needed.");info.setTextSize(15);info.setPadding(0,dp(12),0,dp(20));panel.addView(info);
+        TextView info=new TextView(this);info.setText("Individual actions: separate entries in Android's system chooser.\n\nUnified menu: one FileActions entry with all available actions inside. Recommended for third-party Open with apps.\n\nThis setting applies to every file chooser. Reopen the chooser after changing it; clear its saved rule if needed.");info.setTextSize(15);info.setPadding(0,dp(12),0,dp(20));panel.addView(info);
         Button apply=new Button(this);apply.setText("Apply");panel.addView(apply);
         apply.setOnClickListener(v -> {
             boolean selected=modes.getCheckedRadioButtonId()==102;
-            PackageManager pm=getPackageManager();
-            // Enable the destination mode first; never leave the app without a handler.
-            pm.setComponentEnabledSetting(new ComponentName(this,getPackageName()+".Menu"),PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP);
-            for(String suffix:DIRECT) pm.setComponentEnabledSetting(new ComponentName(this,getPackageName()+suffix),selected?PackageManager.COMPONENT_ENABLED_STATE_DISABLED:PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP);
-            if(!selected) pm.setComponentEnabledSetting(new ComponentName(this,getPackageName()+".Menu"),PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
-            getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("unified",selected).apply();
+            getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("unified",selected).commit();
+            syncMode(this, selected);
             Toast.makeText(this,"Mode updated. Reopen Open with.",Toast.LENGTH_LONG).show();
         });
         ScrollView scroll=new ScrollView(this);scroll.addView(panel);setContentView(scroll);

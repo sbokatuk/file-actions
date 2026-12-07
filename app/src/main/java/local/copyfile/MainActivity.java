@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
             (referrer != null && "com.openwith.app".equals(referrer.getHost()));
         if (state != null && state.getBoolean("pickingDestination")) { pickingDestination = true; return; }
         if (SettingsActivity.isUnified(this) || fromOpenWith || action.endsWith(".Menu") ||
-            !(action.endsWith(".Copy") || action.endsWith(".Save") || action.endsWith(".Share") || action.endsWith(".SaveAs"))) {
+            !(action.endsWith(".Copy") || action.endsWith(".Save") || action.endsWith(".Share") || action.endsWith(".SaveAs") || action.endsWith(".PdfPng") || action.endsWith(".PdfJpeg"))) {
             showActions();
         } else {
             perform(action);
@@ -80,13 +80,20 @@ public class MainActivity extends Activity {
         subtitle.setGravity(android.view.Gravity.CENTER);
         subtitle.setMaxLines(2); subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         subtitle.setPadding(dp(8),0,dp(8),dp(20)); panel.addView(subtitle);
-        String[] labels = {"Copy file", "Save to\nDownloads", "Save as", "Share file"};
-        String[] actions = {".Copy", ".Save", ".SaveAs", ".Share"};
-        int[] icons = {R.drawable.ic_copy, R.drawable.ic_download, R.drawable.ic_folder, R.drawable.ic_share};
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.HORIZONTAL);
-        grid.setGravity(android.view.Gravity.CENTER);
-        for (int index=0; index<labels.length; index++) {
+        String[] labels = {"Copy file", "Save to\nDownloads", "Save as", "Share file", "Save as PNG", "Save as JPEG"};
+        String[] actions = {".Copy", ".Save", ".SaveAs", ".Share", ".PdfPng", ".PdfJpeg"};
+        int[] icons = {R.drawable.ic_copy, R.drawable.ic_download, R.drawable.ic_folder, R.drawable.ic_share, R.drawable.ic_png, R.drawable.ic_jpeg};
+        boolean pdf = PdfImageSpec.isPdf(type, name) || PdfImageSpec.isPdf(getIntent().getType(), name);
+        int columns = pdf ? 3 : 4;
+        int count = pdf ? 6 : 4;
+        LinearLayout grid = null;
+        for (int index=0; index<count; index++) {
+            if (index % columns == 0) {
+                grid = new LinearLayout(this);
+                grid.setOrientation(LinearLayout.HORIZONTAL);
+                grid.setGravity(android.view.Gravity.CENTER);
+                panel.addView(grid,new LinearLayout.LayoutParams(-1,-2));
+            }
             final String selected = actions[index];
             LinearLayout tile = new LinearLayout(this);
             tile.setOrientation(LinearLayout.VERTICAL);
@@ -108,7 +115,6 @@ public class MainActivity extends Activity {
             tile.setOnClickListener(v -> {dialog.dismiss(); perform(selected);});
             grid.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
         }
-        panel.addView(grid,new LinearLayout.LayoutParams(-1,-2));
         TextView cancel = new TextView(this);
         cancel.setText("Cancel"); cancel.setTextSize(16); cancel.setTextColor(fg);
         cancel.setGravity(android.view.Gravity.CENTER);
@@ -143,12 +149,39 @@ public class MainActivity extends Activity {
         }
     }
     private void perform(String action) {
+        if (action.endsWith(".PdfPng") || action.endsWith(".PdfJpeg")) {
+            convertPdf(action.endsWith(".PdfPng"));
+            return;
+        }
         if(action.endsWith("SaveAs")) { if(!pickingDestination){Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name); pickingDestination = true; startActivityForResult(create,1);} return; }
         new Thread(() -> { try {
             if(action.endsWith("Save")) { saveDownload(); runOnUiThread(() -> done("Saved to Downloads")); }
             else if(action.endsWith("Share")) { Uri u=localCopy(); runOnUiThread(() -> { Intent send=new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM,u); send.setClipData(ClipData.newUri(getContentResolver(),name,u)); send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); startActivity(Intent.createChooser(send,"Share file")); finish(); }); }
             else { Uri u=localCopy(); runOnUiThread(() -> { try { ClipData clip = new ClipData(name,new String[]{type},new ClipData.Item(u)); PersistableBundle extra=new PersistableBundle(); extra.putBoolean("android.content.extra.IS_SENSITIVE",true); clip.getDescription().setExtras(extra); ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip); done("File copied"); } catch(Exception e){done("Copy failed: "+e.getMessage());} }); }
         } catch(Exception e) {runOnUiThread(() -> done("Failed: "+e.getMessage()));} }).start();
+    }
+    private void convertPdf(boolean png) {
+        final ProgressDialog progress = new ProgressDialog(this);
+        progress.setMessage("Converting PDF…");
+        progress.setCancelable(false);
+        progress.show();
+        new Thread(() -> {
+            String result;
+            try {
+                int count = PdfImageExporter.export(this, source, name, png,
+                    (current,total) -> runOnUiThread(() -> {
+                        if (!isFinishing() && progress.isShowing())
+                            progress.setMessage("Converting page " + current + " of " + total + "…");
+                    }));
+                result = "Saved " + count + (count == 1 ? " image" : " images") + " to Downloads";
+            } catch (Exception e) {
+                result = "Conversion failed: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            } catch (OutOfMemoryError e) {
+                result = "Conversion failed: not enough memory";
+            }
+            final String message = result;
+            runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) { progress.dismiss(); done(message); } });
+        }).start();
     }
     private void transfer(OutputStream out) throws IOException { if(out==null) throw new IOException("Cannot open output"); try(OutputStream o=out; InputStream in=getContentResolver().openInputStream(source)){if(in==null) throw new IOException("Cannot open input"); byte[] b=new byte[65536]; int n; while((n=in.read(b))!=-1) o.write(b,0,n); } }
     private Uri localCopy() throws IOException { File root=new File(getFilesDir(),"clipboard"); File dir=new File(root,UUID.randomUUID().toString()); if(!dir.mkdirs()) throw new IOException("Cannot create directory"); File file=new File(dir,name); try { transfer(new FileOutputStream(file)); } catch(IOException e){file.delete();dir.delete();throw e;} return FileProvider.getUriForFile(this,"local.copyfile.files",file); }
